@@ -1710,15 +1710,19 @@ export class BookingsService {
 
         const company = await tx.company.findUnique({
           where: { id: u.companyId },
-          select: { availableBalance: true },
+          select: { availableBalance: true, walletBalance: true },
         });
         const currentAvail = Number(company?.availableBalance ?? 0);
+        // Allow negative balance tracking down to grace threshold instead of discarding fee debt
+        const updatedBalance = Number((currentAvail - platformFee).toFixed(2));
+        const isBufferExhausted = updatedBalance < -30.0;
 
         await tx.company.update({
           where: { id: u.companyId },
           data: {
-            availableBalance: Math.max(0, currentAvail - platformFee),
-            walletBalance: Math.max(0, currentAvail - platformFee),
+            availableBalance: updatedBalance,
+            walletBalance: updatedBalance,
+            ...(isBufferExhausted ? { status: 'suspended' as any } : {}),
           },
         });
       }

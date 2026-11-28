@@ -29,6 +29,10 @@ import {
   CancelBookingDto,
   RescheduleBookingDto,
 } from './dto/booking-actions.dto';
+import {
+  RequestScopeAddonDto,
+  ApproveScopeAddonDto,
+} from './dto/scope-addon.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -257,6 +261,42 @@ export class BookingsController {
       file,
       photoType,
       req.user,
+    );
+  }
+
+  @Post(':id/scope-addon')
+  @ApiOperation({
+    summary: 'Request an in-job scope add-on for extra parts and labor (Assigned staff or company owner)',
+  })
+  @ApiResponse({ status: 201, description: 'Scope add-on requested successfully, pending customer approval.' })
+  async requestScopeAddon(
+    @Param('id') id: string,
+    @Body() dto: RequestScopeAddonDto,
+    @Request() req,
+  ) {
+    const user = { ...req.user, id: req.user?.id || req.user?.userId || 0 };
+    return this.bookingsService.requestScopeAddon(
+      BigInt(id),
+      BigInt(user.id),
+      dto,
+    );
+  }
+
+  @Patch(':id/scope-addon/respond')
+  @ApiOperation({
+    summary: 'Customer approves or declines an in-job scope add-on request',
+  })
+  @ApiResponse({ status: 200, description: 'Scope add-on response processed.' })
+  async respondToScopeAddon(
+    @Param('id') id: string,
+    @Body() dto: ApproveScopeAddonDto,
+    @Request() req,
+  ) {
+    const user = { ...req.user, id: req.user?.id || req.user?.userId || 0 };
+    return this.bookingsService.respondToScopeAddon(
+      BigInt(id),
+      BigInt(user.id),
+      dto,
     );
   }
 }
